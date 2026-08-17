@@ -81,4 +81,17 @@ public class CapaWorkflow {
 
         return AuditEntry.of(EntityType.CAPA, capa.getId(), current.name(), target.name(), actorId, actorRole, comment);
     }
+
+    /**
+     * Consulta pura (no muta nada) de si un rol podria realizar una transicion
+     * dada. Pensada para la capa de seguridad (Fase 2): permite comprobar
+     * permisos en Spring Security reutilizando la MISMA tabla de reglas que
+     * {@link #transition}, en vez de mantener una copia separada que podria
+     * desincronizarse. No sustituye la validacion de {@link #transition}
+     * (que ademas comprueba segregacion de funciones): es una capa adicional,
+     * no la unica.
+     */
+    public boolean isTransitionAllowed(CapaStatus from, CapaStatus to, Role role) {
+        return RULES.stream().anyMatch(r -> r.from() == from && r.to() == to && r.allowedRoles().contains(role));
+    }
 }

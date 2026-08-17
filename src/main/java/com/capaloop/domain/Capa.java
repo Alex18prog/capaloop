@@ -1,33 +1,68 @@
 package com.capaloop.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
- * Accion correctiva/preventiva ligada a una o mas NonConformance. Su
- * estado solo debe cambiar a traves de {@link com.capaloop.workflow.CapaWorkflow},
- * que es quien valida la transicion y produce el {@link AuditEntry}
- * correspondiente.
+ * Accion correctiva/preventiva ligada a una o mas NonConformance (relacion
+ * N:M: una CAPA puede resolver varias NC y una NC puede requerir varias
+ * CAPA). Su estado solo debe cambiar a traves de
+ * {@link com.capaloop.workflow.CapaWorkflow}, que es quien valida la
+ * transicion y produce el {@link AuditEntry} correspondiente. Esta clase
+ * (Fase 2) es una entidad JPA de persistencia pura: no conoce ni valida
+ * ninguna regla de transicion.
  */
+@Entity
+@Table(name = "capas")
 public class Capa {
 
-    private final String id;
-    private final List<String> nonConformanceIds;
-    private final String rootCauseAnalysis;
-    private final String proposedAction;
-    private final String assignedTo;
-    private final LocalDate dueDate;
-    private final String createdBy;
-    private final LocalDateTime createdAt;
+    @Id
+    private String id;
+
+    @ManyToMany
+    @JoinTable(
+            name = "capa_nonconformance",
+            joinColumns = @JoinColumn(name = "capa_id"),
+            inverseJoinColumns = @JoinColumn(name = "nonconformance_id")
+    )
+    private Set<NonConformance> nonConformances = new HashSet<>();
+
+    private String rootCauseAnalysis;
+
+    private String proposedAction;
+
+    private String assignedTo;
+
+    private LocalDate dueDate;
+
+    private String createdBy;
+
+    private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
     private CapaStatus status;
 
-    public Capa(String id, List<String> nonConformanceIds, String rootCauseAnalysis, String proposedAction,
+    protected Capa() {
+        // requerido por JPA
+    }
+
+    public Capa(String id, Set<NonConformance> nonConformances, String rootCauseAnalysis, String proposedAction,
                 String assignedTo, LocalDate dueDate, String createdBy, LocalDateTime createdAt) {
         this.id = Objects.requireNonNull(id, "id");
-        this.nonConformanceIds = List.copyOf(Objects.requireNonNull(nonConformanceIds, "nonConformanceIds"));
-        if (this.nonConformanceIds.isEmpty()) {
+        this.nonConformances = new HashSet<>(Objects.requireNonNull(nonConformances, "nonConformances"));
+        if (this.nonConformances.isEmpty()) {
             throw new IllegalArgumentException("Una CAPA debe estar ligada a al menos una NonConformance");
         }
         this.rootCauseAnalysis = Objects.requireNonNull(rootCauseAnalysis, "rootCauseAnalysis");
@@ -43,8 +78,8 @@ public class Capa {
         return id;
     }
 
-    public List<String> getNonConformanceIds() {
-        return nonConformanceIds;
+    public Set<NonConformance> getNonConformances() {
+        return Set.copyOf(nonConformances);
     }
 
     public String getRootCauseAnalysis() {

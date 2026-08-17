@@ -4,12 +4,14 @@ import com.capaloop.domain.AuditEntry;
 import com.capaloop.domain.Capa;
 import com.capaloop.domain.CapaStatus;
 import com.capaloop.domain.EntityType;
+import com.capaloop.domain.NonConformance;
 import com.capaloop.domain.Role;
+import com.capaloop.domain.Severity;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,9 +21,17 @@ class CapaWorkflowTest {
     private final CapaWorkflow workflow = new CapaWorkflow();
 
     private Capa newCapa(String createdBy) {
+        NonConformance nc = new NonConformance(
+                "nc-1",
+                "Pieza fuera de tolerancia",
+                "Diametro fuera de rango en lote 4521",
+                "reporter-1",
+                LocalDateTime.now(),
+                Severity.HIGH
+        );
         return new Capa(
                 "capa-1",
-                List.of("nc-1"),
+                Set.of(nc),
                 "Causa raiz: falta de calibracion del torque",
                 "Recalibrar herramienta y formar al operario",
                 "dept-owner-1",
