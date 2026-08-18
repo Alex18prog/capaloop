@@ -11,6 +11,7 @@ import com.capaloop.dto.TransitionRequest;
 import com.capaloop.security.SecurityRoles;
 import com.capaloop.service.AuditLogService;
 import com.capaloop.service.NonConformanceService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,7 +38,7 @@ public class NonConformanceController {
     }
 
     @PostMapping
-    public ResponseEntity<NonConformanceResponse> create(@RequestBody NonConformanceCreateRequest request,
+    public ResponseEntity<NonConformanceResponse> create(@Valid @RequestBody NonConformanceCreateRequest request,
                                                            Authentication authentication) {
         NonConformanceResponse created = service.create(request, authentication.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -55,7 +56,7 @@ public class NonConformanceController {
 
     @PreAuthorize("@nonConformanceTransitionGuard.canTransition(#id, #request.targetStatus(), authentication)")
     @PostMapping("/{id}/transitions")
-    public AuditEntryResponse transition(@PathVariable String id, @RequestBody TransitionRequest request,
+    public AuditEntryResponse transition(@PathVariable String id, @Valid @RequestBody TransitionRequest request,
                                           Authentication authentication) {
         NonConformanceStatus target = parseStatus(request.targetStatus());
         Role role = SecurityRoles.singleRoleOf(authentication);

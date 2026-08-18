@@ -11,6 +11,7 @@ import com.capaloop.dto.TransitionRequest;
 import com.capaloop.security.SecurityRoles;
 import com.capaloop.service.AuditLogService;
 import com.capaloop.service.CapaService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,7 +38,7 @@ public class CapaController {
     }
 
     @PostMapping
-    public ResponseEntity<CapaResponse> create(@RequestBody CapaCreateRequest request, Authentication authentication) {
+    public ResponseEntity<CapaResponse> create(@Valid @RequestBody CapaCreateRequest request, Authentication authentication) {
         CapaResponse created = service.create(request, authentication.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -54,7 +55,7 @@ public class CapaController {
 
     @PreAuthorize("@capaTransitionGuard.canTransition(#id, #request.targetStatus(), authentication)")
     @PostMapping("/{id}/transitions")
-    public AuditEntryResponse transition(@PathVariable String id, @RequestBody TransitionRequest request,
+    public AuditEntryResponse transition(@PathVariable String id, @Valid @RequestBody TransitionRequest request,
                                           Authentication authentication) {
         CapaStatus target = parseStatus(request.targetStatus());
         Role role = SecurityRoles.singleRoleOf(authentication);
