@@ -22,3 +22,12 @@ spring:
     console:
       enabled: true
       path: /h2-console
+
+# Fase 3: JWT. El secreto de aqui abajo es SOLO para desarrollo (por eso
+# vive en el repo) -en un entorno real vendria de una variable de entorno
+# o de un gestor de secretos, nunca comprometido en git-. Tiene que tener
+# al menos 32 bytes para HS256; este tiene bastantes mas.
+capaloop:
+  jwt:
+    secret: capaloop-dev-only-secret-key-change-me-before-any-real-deployment-2026
+    expiration-minutes: 60
