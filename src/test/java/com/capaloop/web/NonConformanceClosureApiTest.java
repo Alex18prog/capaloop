@@ -73,6 +73,25 @@ class NonConformanceClosureApiTest {
     }
 
     @Test
+    @WithMockUser(username = "qm1", roles = "QUALITY_MANAGER")
+    void noSePuedeCerrarUnaNcApprovedSinNingunaCapaVinculada() throws Exception {
+        // Caso limite (Fase 3): APPROVED pero sin ninguna CAPA vinculada -- con cero
+        // CAPA, "no hay ninguna sin VERIFIED/CLOSED" seria vacuamente cierto, asi que
+        // esto no se puede colar por el mismo hueco que el escenario anterior.
+        NonConformance nc = persistNc(NonConformanceStatus.APPROVED);
+
+        mockMvc.perform(post("/api/nonconformances/{id}/transitions", nc.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new TransitionRequest("CLOSED", null))))
+                .andExpect(status().isBadRequest());
+
+        assertThat(nonConformanceRepository.findById(nc.getId()).orElseThrow().getStatus())
+                .isEqualTo(NonConformanceStatus.APPROVED);
+        assertThat(auditLogRepository.findByEntityTypeAndEntityIdOrderByTimestampAsc(EntityType.NON_CONFORMANCE, nc.getId()))
+                .isEmpty();
+    }
+
+    @Test
     @WithMockUser(username = "auditor1", roles = "AUDITOR")
     void verificarLaUltimaCapaPendienteCierraLaNcAutomaticamente() throws Exception {
         NonConformance nc = persistNc(NonConformanceStatus.APPROVED);

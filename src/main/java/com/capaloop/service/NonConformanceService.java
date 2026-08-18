@@ -58,8 +58,20 @@ public class NonConformanceService {
         NonConformance nc = findEntity(id);
 
         // Ver NonConformanceAutoCloseService: red de seguridad para el cierre manual.
+        // Caso limite (Fase 3): una NC APPROVED sin NINGUNA CAPA vinculada tampoco se
+        // puede cerrar. Con cero CAPA, "no hay ninguna sin VERIFIED/CLOSED" seria
+        // vacuamente cierto, y eso confundiria "ya se verifico la correccion" con
+        // "nunca hubo ninguna correccion real" -- exactamente lo que un QMS no puede
+        // permitir. Hace falta al menos una CAPA que llegue a VERIFIED/CLOSED, sea por
+        // el camino automatico o a mano.
         if (target == NonConformanceStatus.CLOSED && nc.getStatus() == NonConformanceStatus.APPROVED) {
-            List<String> pending = capaRepository.findByNonConformances_Id(id).stream()
+            List<Capa> linked = capaRepository.findByNonConformances_Id(id);
+            if (linked.isEmpty()) {
+                throw new PendingCorrectiveActionException(
+                        "No se puede cerrar la NonConformance " + id
+                                + ": no tiene ninguna CAPA vinculada (se necesita al menos una que llegue a VERIFIED o CLOSED)");
+            }
+            List<String> pending = linked.stream()
                     .filter(c -> c.getStatus() != CapaStatus.VERIFIED && c.getStatus() != CapaStatus.CLOSED)
                     .map(Capa::getId)
                     .toList();
